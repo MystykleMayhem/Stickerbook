@@ -22,6 +22,7 @@ import net.minecraft.world.level.storage.TagValueInput;
  * so entity creation and NBT loading happen once per species/variant/baby combination.
  */
 final class EntityPreviewCache {
+    private static int nextPreviewId = -1;
     private final Map<String, LivingEntity> cache = new HashMap<>();
 
     /** Renders a scaled 3D preview of the given mob inside the rectangle [x1..x2, y1..y2]. */
@@ -32,8 +33,12 @@ final class EntityPreviewCache {
         if (entity == null) return;
         float dim = Math.max(entity.getBbHeight(), entity.getBbWidth());
         float scale = Math.max(minScale, Math.min(maxScale, targetSize / Math.max(0.1f, dim)));
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
-                g, x1, y1, x2, y2, (int) scale, 0.0625f, lookX, lookY, entity);
+        try {
+            InventoryScreen.extractEntityInInventoryFollowsMouse(
+                    g, x1, y1, x2, y2, (int) scale, 0.0625f, lookX, lookY, entity);
+        } catch (Throwable ignored) {
+            // Never crash the GUI if a vanilla or modded entity renderer expects world state.
+        }
     }
 
     private LivingEntity getOrCreate(Minecraft mc, StickerEntry entry, StickerVariant variant, boolean baby) {
@@ -47,6 +52,8 @@ final class EntityPreviewCache {
         if (type == null) return null;
         Entity raw = type.create(mc.level, EntitySpawnReason.LOAD);
         if (!(raw instanceof LivingEntity living)) return null;
+        // Minecraft 26.3 throws if Entity.getId() is read before an ID is assigned (e.g. during item-in-hand rendering).
+        living.setId(nextPreviewId--);
 
         CompoundTag tag = entry.buildNbt(variant);
         if (tag != null && !tag.isEmpty()) {
