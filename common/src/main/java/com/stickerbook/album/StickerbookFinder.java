@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -24,7 +25,9 @@ public final class StickerbookFinder {
 
     private static volatile boolean hooksInitialized = false;
     private static Method curiosInventory;
-    private static Method trinketsComponent;
+    private static Method trinketsUpdatedAttachment;
+    private static Method trinketsUpdatedEquipped;
+    private static Method trinketsLegacyComponent;
     private static Method accessoriesCapability;
 
     private StickerbookFinder() {}
@@ -47,7 +50,8 @@ public final class StickerbookFinder {
 
         initHooksOnce();
         collectEquipped(unwrapOptional(invokeQuiet(curiosInventory, null, player)), "findCurios", bookItem, books);
-        collectEquipped(unwrapOptional(invokeQuiet(trinketsComponent, null, player)), "getEquipped", bookItem, books);
+        collectTrinketsUpdated(invokeQuiet(trinketsUpdatedAttachment, null, player), bookItem, books);
+        collectEquipped(unwrapOptional(invokeQuiet(trinketsLegacyComponent, null, player)), "getEquipped", bookItem, books);
         collectEquipped(invokeQuiet(accessoriesCapability, null, player), "getEquipped", bookItem, books);
         return books;
     }
@@ -68,12 +72,30 @@ public final class StickerbookFinder {
         synchronized (StickerbookFinder.class) {
             if (hooksInitialized) return;
             curiosInventory = lookupMethod("top.theillusivec4.curios.api.CuriosApi", "getCuriosInventory", LivingEntity.class);
-            trinketsComponent = lookupMethod("dev.emi.trinkets.api.TrinketsApi", "getTrinketComponent", LivingEntity.class);
+            trinketsUpdatedAttachment = lookupMethod("eu.pb4.trinkets.api.TrinketsApi", "getAttachment", LivingEntity.class);
+            if (trinketsUpdatedAttachment != null) {
+                trinketsUpdatedEquipped = lookupMethod(trinketsUpdatedAttachment.getReturnType(), "equipped", Item.class, boolean.class);
+            }
+            trinketsLegacyComponent = lookupMethod("dev.emi.trinkets.api.TrinketsApi", "getTrinketComponent", LivingEntity.class);
             accessoriesCapability = lookupMethod("io.wispforest.accessories.api.AccessoriesCapability", "get", LivingEntity.class);
             if (curiosInventory != null) Stickerbook.LOGGER.info("Stickerbook detected Curios API");
-            if (trinketsComponent != null) Stickerbook.LOGGER.info("Stickerbook detected Trinkets API");
+            if (trinketsUpdatedEquipped != null) Stickerbook.LOGGER.info("Stickerbook detected Trinkets Updated API");
+            if (trinketsLegacyComponent != null) Stickerbook.LOGGER.info("Stickerbook detected legacy Trinkets API");
             if (accessoriesCapability != null) Stickerbook.LOGGER.info("Stickerbook detected Accessories API");
             hooksInitialized = true;
+        }
+    }
+
+    /** Queries Trinkets Updated 4.x ({@code eu.pb4.trinkets.api.TrinketAttachment#equipped(Item, boolean)}). */
+    private static void collectTrinketsUpdated(Object attachment, Item bookItem, List<ItemStack> out) {
+        if (attachment == null || trinketsUpdatedEquipped == null) return;
+        Object list = invokeQuiet(trinketsUpdatedEquipped, attachment, bookItem, true);
+        if (!(list instanceof Iterable<?> entries)) return;
+        for (Object entry : entries) {
+            ItemStack stack = extractStack(entry);
+            if (stack != null && stack.is(bookItem)) {
+                out.add(stack);
+            }
         }
     }
 
@@ -117,6 +139,7 @@ public final class StickerbookFinder {
     private static ItemStack extractStack(Object entry) {
         if (entry == null) return null;
         if (entry instanceof ItemStack s) return s;
+        if (entry instanceof SlotAccess access) return access.get();
         Class<?> cls = entry.getClass();
         for (String name : STACK_ACCESSORS) {
             Method m = lookupMethod(cls, name);
