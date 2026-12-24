@@ -32,8 +32,14 @@ import net.minecraft.server.level.ServerPlayer;
 /** Common packet definitions and handlers for C2S album actions and S2C registry/album sync. */
 public final class ModNetwork {
     private static volatile MinecraftServer activeServer;
+    private static volatile Runnable onDataSynced;
 
     private ModNetwork() {}
+
+    /** Optional hook invoked on the client thread after server sticker/bonus data finishes syncing. */
+    public static void setOnDataSynced(Runnable callback) {
+        onDataSynced = callback;
+    }
 
     public enum ActionType {
         DEPOSIT_ALL_DUPES,
@@ -168,6 +174,9 @@ public final class ModNetwork {
         ClientAlbumCache.setServerConfig(
                 payload.duplicatesPerVoucher(),
                 new StickerTiers(payload.includeVariants(), payload.includeBabies(), payload.includeShiny()));
+
+        Runnable hook = onDataSynced;
+        if (hook != null) hook.run();
     }
 
     /** Client-side handler for {@link SyncAlbumPayload}. */

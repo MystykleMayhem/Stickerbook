@@ -5,6 +5,8 @@ architectury {
 dependencies {
     // Fabric loader is used for @Environment annotations only; do not use Fabric-specific APIs here.
     implementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+    // Optional JEI API (compileOnly — zero runtime dependency when JEI is not installed)
+    compileOnly "mezz.jei:jei-${rootProject.minecraft_version}-common-api:31.25.0.136"
 
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
