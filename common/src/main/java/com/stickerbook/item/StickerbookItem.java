@@ -43,6 +43,7 @@ public class StickerbookItem extends Item {
     }
 
     @Override
+    @SuppressWarnings("deprecation") // Dynamic client-cache & keybind tooltip; MC 26.3 still invokes appendHoverText
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         AlbumData album = ClientAlbumCache.getAlbum();

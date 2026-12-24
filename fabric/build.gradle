@@ -48,6 +48,9 @@ jar {
 
 shadowJar {
     exclude "architectury.common.json"
+    exclude "architectury_inject_*/**"
+    exclude "data/curios/**"
+    exclude "data/stickerbook/curios/**"
     dependsOn jar
     mainSpec.sourcePaths.clear()
     from(zipTree(jar.archiveFile))

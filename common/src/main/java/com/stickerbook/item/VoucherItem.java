@@ -18,6 +18,7 @@ public class VoucherItem extends Item {
     }
 
     @Override
+    @SuppressWarnings("deprecation") // Stateless item-level description; MC 26.3 still invokes appendHoverText
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         tooltip.accept(Component.translatable(tooltipKey).withStyle(ChatFormatting.GRAY));

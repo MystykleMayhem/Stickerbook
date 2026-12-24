@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import com.stickerbook.album.PlayerAlbumStorage;
 import com.stickerbook.config.StickerbookConfig;
 import com.stickerbook.sticker.StickerKey;
 import com.stickerbook.sticker.StickerRegistry;
@@ -59,25 +60,22 @@ class StickerRollerTest {
 
     @Test
     void pityTriggersOnFiftiethDryKillAndResetsOnDrop() {
+        PlayerAlbumStorage storage = new PlayerAlbumStorage();
         java.util.UUID player = java.util.UUID.randomUUID();
-        try {
-            for (int i = 1; i < 50; i++) {
-                assertFalse(PityTracker.recordDryKill(player, 50), "Should not trigger on kill " + i);
-                assertEquals(i, PityTracker.killsSinceDrop(player));
-            }
-            assertTrue(PityTracker.recordDryKill(player, 50), "Must trigger on 50th dry kill");
-            assertEquals(0, PityTracker.killsSinceDrop(player));
-
-            PityTracker.recordDryKill(player, 50);
-            PityTracker.recordDryKill(player, 50);
-            assertEquals(2, PityTracker.killsSinceDrop(player));
-            PityTracker.reset(player);
-            assertEquals(0, PityTracker.killsSinceDrop(player));
-
-            assertFalse(PityTracker.recordDryKill(player, 0), "0 disables pity");
-        } finally {
-            PityTracker.clear(player);
+        for (int i = 1; i < 50; i++) {
+            assertFalse(storage.recordDryKill(player, 50), "Should not trigger on kill " + i);
+            assertEquals(i, storage.killsSinceDrop(player));
         }
+        assertTrue(storage.recordDryKill(player, 50), "Must trigger on 50th dry kill");
+        assertEquals(0, storage.killsSinceDrop(player));
+
+        storage.recordDryKill(player, 50);
+        storage.recordDryKill(player, 50);
+        assertEquals(2, storage.killsSinceDrop(player));
+        storage.resetPity(player);
+        assertEquals(0, storage.killsSinceDrop(player));
+
+        assertFalse(storage.recordDryKill(player, 0), "0 disables pity");
     }
 
     @Test

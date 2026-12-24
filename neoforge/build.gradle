@@ -47,6 +47,10 @@ jar {
 shadowJar {
     exclude "fabric.mod.json"
     exclude "architectury.common.json"
+    exclude "architectury_inject_*/**"
+    exclude "data/trinkets/**"
+    exclude "assets/trinkets/**"
+    exclude "assets/stickerbook/textures/gui/sprites/gui/slots/**"
     dependsOn jar
     mainSpec.sourcePaths.clear()
     from(zipTree(jar.archiveFile))

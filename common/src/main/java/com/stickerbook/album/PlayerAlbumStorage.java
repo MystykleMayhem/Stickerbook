@@ -77,31 +77,41 @@ public final class PlayerAlbumStorage extends SavedData {
     }
 
     /** Records a valid kill that dropped no natural sticker; returns true and resets on reaching threshold. */
-    public static boolean recordDryKill(ServerPlayer player, int threshold) {
+    public boolean recordDryKill(UUID playerId, int threshold) {
         if (threshold <= 0) return false;
-        PlayerAlbumStorage storage = get(player.level().getServer());
-        PlayerRecord current = storage.records.getOrDefault(player.getUUID(), PlayerRecord.EMPTY);
+        PlayerRecord current = records.getOrDefault(playerId, PlayerRecord.EMPTY);
         int next = current.pityKills() + 1;
         boolean triggered = next >= threshold;
-        storage.records.put(player.getUUID(), new PlayerRecord(current.album(), triggered ? 0 : next));
-        storage.setDirty();
+        records.put(playerId, new PlayerRecord(current.album(), triggered ? 0 : next));
+        setDirty();
         return triggered;
+    }
+
+    /** Records a valid kill that dropped no natural sticker; returns true and resets on reaching threshold. */
+    public static boolean recordDryKill(ServerPlayer player, int threshold) {
+        return get(player.level().getServer()).recordDryKill(player.getUUID(), threshold);
+    }
+
+    /** Resets the player's dry-kill pity counter after a natural sticker drop. */
+    public void resetPity(UUID playerId) {
+        PlayerRecord current = records.getOrDefault(playerId, PlayerRecord.EMPTY);
+        if (current.pityKills() != 0) {
+            records.put(playerId, new PlayerRecord(current.album(), 0));
+            setDirty();
+        }
     }
 
     /** Resets the player's dry-kill pity counter after a natural sticker drop. */
     public static void resetPity(ServerPlayer player) {
-        PlayerAlbumStorage storage = get(player.level().getServer());
-        PlayerRecord current = storage.records.getOrDefault(player.getUUID(), PlayerRecord.EMPTY);
-        if (current.pityKills() != 0) {
-            storage.records.put(player.getUUID(), new PlayerRecord(current.album(), 0));
-            storage.setDirty();
-        }
+        get(player.level().getServer()).resetPity(player.getUUID());
+    }
+
+    public int killsSinceDrop(UUID playerId) {
+        return records.getOrDefault(playerId, PlayerRecord.EMPTY).pityKills();
     }
 
     public static int killsSinceDrop(ServerPlayer player) {
-        return get(player.level().getServer()).records
-                .getOrDefault(player.getUUID(), PlayerRecord.EMPTY)
-                .pityKills();
+        return get(player.level().getServer()).killsSinceDrop(player.getUUID());
     }
 
     /** Resets all Stickerbook progress and pity kills for the given player (admin command). */

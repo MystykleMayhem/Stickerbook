@@ -15,7 +15,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 
 /**
- * Persistent album state stored on a {@code stickerbook:stickerbook} item stack.
+ * Immutable per-player album state persisted in {@link PlayerAlbumStorage}.
  */
 public record AlbumData(
         Set<StickerKey> collected,

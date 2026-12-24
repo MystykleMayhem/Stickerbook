@@ -23,7 +23,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 /**
  * Drops stickers when living mobs die:
  * applies own-sticker chance (+ Looting bonus), random-sticker chance (+ set bonus),
- * and the per-player pity counter ({@link PityTracker}).
+ * and the per-player pity counter ({@link PlayerAlbumStorage}).
  */
 public final class MobStickerDrops {
     private MobStickerDrops() {}

@@ -36,6 +36,7 @@ public class StickerItem extends Item {
     }
 
     @Override
+    @SuppressWarnings("deprecation") // Handles both blank (component-less) and populated sticker tooltips
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         StickerKey key = stack.get(ModComponents.STICKER.get());
