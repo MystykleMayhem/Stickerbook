@@ -2,6 +2,7 @@ package com.stickerbook.client;
 
 import static com.stickerbook.client.StickerbookTheme.*;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.stickerbook.album.AlbumData;
 import com.stickerbook.config.StickerbookConfig;
 import com.stickerbook.menu.StickerbookMenu;
@@ -23,20 +24,21 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * Top-level Stickerbook screen: manages the 3 navigation tabs, search/filter bar,
- * textured book shell, and player inventory tray, delegating page rendering to tab renderers.
+ * Top-level Stickerbook screen: manages the 3 tabs ({@code Album}, {@code Dupes}, {@code Effects}),
+ * search/filter bar, textured book shell, inventory tray, Escape handling, and auto-turning to newly slotted mobs.
  */
 public class StickerbookScreen extends AbstractContainerScreen<StickerbookMenu> {
     private static final String[] FILTERS = {"all", "passive", "neutral", "hostile", "boss", "missing"};
 
-    private enum Tab { ALBUM, BONUSES, VOUCHERS }
+    private enum Tab { ALBUM, DUPES, EFFECTS }
 
     private final AlbumTabRenderer albumTab = new AlbumTabRenderer();
-    private final BonusesTabRenderer bonusesTab = new BonusesTabRenderer();
-    private final VouchersTabRenderer vouchersTab = new VouchersTabRenderer();
+    private final DupesTabRenderer dupesTab = new DupesTabRenderer();
+    private final EffectsTabRenderer effectsTab = new EffectsTabRenderer();
 
     private Tab activeTab = Tab.ALBUM;
     private int filterIndex = 0;
+    private int lastCollectedCount = -1;
     private EditBox searchBox;
 
     public StickerbookScreen(StickerbookMenu menu, Inventory inv, Component title) {
@@ -46,13 +48,41 @@ public class StickerbookScreen extends AbstractContainerScreen<StickerbookMenu> 
     @Override
     protected void init() {
         super.init();
-        albumTab.speciesIndex = menu.getAlbumData().lastPage();
+        AlbumData album = menu.getAlbumData();
+        albumTab.speciesIndex = album.lastPage();
+        lastCollectedCount = album.collected().size();
+        menu.setDupeSlotVisible(activeTab == Tab.DUPES);
 
-        searchBox = new EditBox(font, leftPos + 216, topPos + 3, 92, 13, Component.literal("Search"));
+        searchBox = new EditBox(font, leftPos + 206, topPos + 3, 86, 13, Component.literal("Search"));
         searchBox.setMaxLength(40);
         searchBox.setHint(Component.literal("Search..."));
         searchBox.setResponder(text -> albumTab.resetSelection());
         addRenderableWidget(searchBox);
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        // When a sticker is shift-clicked into the album, jump straight to that mob's page on the Album tab.
+        AlbumData album = menu.getAlbumData();
+        int nowCollected = album.collected().size();
+        if (lastCollectedCount >= 0 && nowCollected > lastCollectedCount) {
+            setActiveTab(Tab.ALBUM);
+            filterIndex = 0;
+            if (searchBox != null && !searchBox.getValue().isEmpty()) {
+                searchBox.setValue("");
+            }
+            albumTab.jumpToSpecies(album.lastPage());
+        }
+        lastCollectedCount = nowCollected;
+    }
+
+    private void setActiveTab(Tab tab) {
+        activeTab = tab;
+        menu.setDupeSlotVisible(tab == Tab.DUPES);
+        if (tab != Tab.ALBUM && searchBox != null) {
+            searchBox.setFocused(false);
+        }
     }
 
     @Override
@@ -65,14 +95,16 @@ public class StickerbookScreen extends AbstractContainerScreen<StickerbookMenu> 
         int x = leftPos;
         int y = topPos;
 
-        drawTab(g, font, x + 10, y + 2, 52, "Album", activeTab == Tab.ALBUM);
-        drawTab(g, font, x + 65, y + 2, 58, "Bonuses", activeTab == Tab.BONUSES);
-        drawTab(g, font, x + 126, y + 2, 62, "Vouchers", activeTab == Tab.VOUCHERS);
+        // Compact top tabs: Album | Dupes | Effects
+        drawTab(g, font, x + 10, y + 2, 42, "Album", activeTab == Tab.ALBUM);
+        drawTab(g, font, x + 55, y + 2, 42, "Dupes", activeTab == Tab.DUPES);
+        drawTab(g, font, x + 100, y + 2, 48, "Effects", activeTab == Tab.EFFECTS);
 
         if (searchBox != null) searchBox.visible = (activeTab == Tab.ALBUM);
         if (activeTab == Tab.ALBUM) {
-            bevel(g, x + 312, y + 3, 40, 13, BTN_BG, PAPER_LT, SLOT_DK);
-            g.text(font, capitalize(FILTERS[filterIndex]), x + 316, y + 6, INK, false);
+            bevel(g, x + 296, y + 3, 56, 13, BTN_BG, PAPER_LT, SLOT_DK);
+            String label = capitalize(FILTERS[filterIndex]);
+            g.text(font, label, x + 296 + (56 - font.width(label)) / 2, y + 6, INK, false);
         }
 
         // Textured open leather-and-parchment book + bottom inventory tray
@@ -84,8 +116,8 @@ public class StickerbookScreen extends AbstractContainerScreen<StickerbookMenu> 
             case ALBUM -> currentSet().ifPresentOrElse(
                     set -> albumTab.render(g, font, minecraft, x, y, set, filteredEntries(set, album), album, mouseX, mouseY),
                     () -> g.text(font, "No sticker sets loaded", x + LEFT_X, y + 40, INK, false));
-            case BONUSES -> bonusesTab.render(g, font, x, y, album);
-            case VOUCHERS -> vouchersTab.render(g, font, x, y, album);
+            case DUPES -> dupesTab.render(g, font, x, y, album);
+            case EFFECTS -> effectsTab.render(g, font, x, y, album, mouseX, mouseY);
         }
     }
 
@@ -111,12 +143,12 @@ public class StickerbookScreen extends AbstractContainerScreen<StickerbookMenu> 
         int x = leftPos;
         int y = topPos;
 
-        if (hit(mx, my, x + 10, y + 2, 52, 16)) { activeTab = Tab.ALBUM; return true; }
-        if (hit(mx, my, x + 65, y + 2, 58, 16)) { activeTab = Tab.BONUSES; return true; }
-        if (hit(mx, my, x + 126, y + 2, 62, 16)) { activeTab = Tab.VOUCHERS; return true; }
+        if (hit(mx, my, x + 10, y + 2, 42, 16)) { setActiveTab(Tab.ALBUM); return true; }
+        if (hit(mx, my, x + 55, y + 2, 42, 16)) { setActiveTab(Tab.DUPES); return true; }
+        if (hit(mx, my, x + 100, y + 2, 48, 16)) { setActiveTab(Tab.EFFECTS); return true; }
 
         if (activeTab == Tab.ALBUM) {
-            if (hit(mx, my, x + 312, y + 3, 40, 13)) {
+            if (hit(mx, my, x + 296, y + 3, 56, 13)) {
                 filterIndex = (filterIndex + 1) % FILTERS.length;
                 albumTab.resetSelection();
                 return true;
@@ -125,9 +157,9 @@ public class StickerbookScreen extends AbstractContainerScreen<StickerbookMenu> 
             if (set.isPresent() && albumTab.handleClick(mx, my, x, y, set.get(), filteredEntries(set.get(), menu.getAlbumData()))) {
                 return true;
             }
-        } else if (activeTab == Tab.BONUSES && bonusesTab.handleClick(mx, my, x, y)) {
+        } else if (activeTab == Tab.DUPES && dupesTab.handleClick(mx, my, x, y)) {
             return true;
-        } else if (activeTab == Tab.VOUCHERS && vouchersTab.handleClick(mx, my, x, y)) {
+        } else if (activeTab == Tab.EFFECTS && effectsTab.handleClick(mx, my, x, y)) {
             return true;
         }
         return super.mouseClicked(event, doubleClick);
@@ -135,10 +167,14 @@ public class StickerbookScreen extends AbstractContainerScreen<StickerbookMenu> 
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        // Always allow Escape to close the book, even when the search box has keyboard focus.
+        if (event.key() == InputConstants.KEY_ESCAPE) {
+            onClose();
+            return true;
+        }
         if (searchBox != null && searchBox.isFocused()) {
-            if (event.key() == 256) return super.keyPressed(event); // Escape closes screen
             searchBox.keyPressed(event);
-            return true; // Swallow inventory hotkeys while typing
+            return true; // Swallow inventory/movement hotkeys while typing in Search
         }
         return super.keyPressed(event);
     }

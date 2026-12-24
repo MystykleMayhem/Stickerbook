@@ -18,8 +18,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /**
- * Caches client-side {@link LivingEntity} instances for 3D rendering inside the Stickerbook UI
- * so entity creation and NBT loading happen once per species/variant/baby combination.
+ * Caches client-side {@link LivingEntity} instances for 3D rendering inside the Stickerbook UI.
+ * Assigns unique negative entity IDs (required by Minecraft 26.3's {@code Entity.getId()}) and
+ * scales dynamically down to fit giant mobs like the Ender Dragon and Ghast inside the preview frame.
  */
 final class EntityPreviewCache {
     private static int nextPreviewId = -1;
@@ -31,13 +32,14 @@ final class EntityPreviewCache {
                 float lookX, float lookY) {
         LivingEntity entity = getOrCreate(mc, entry, variant, baby);
         if (entity == null) return;
-        float dim = Math.max(entity.getBbHeight(), entity.getBbWidth());
-        float scale = Math.max(minScale, Math.min(maxScale, targetSize / Math.max(0.1f, dim)));
+        // Account for both width and height (and wide wingspans like Ender Dragon / Ghast)
+        float maxDim = Math.max(entity.getBbHeight(), entity.getBbWidth() * 1.15f);
+        float scale = Math.clamp(targetSize / Math.max(0.4f, maxDim), minScale, maxScale);
         try {
             InventoryScreen.extractEntityInInventoryFollowsMouse(
-                    g, x1, y1, x2, y2, (int) scale, 0.0625f, lookX, lookY, entity);
+                    g, x1, y1, x2, y2, Math.max(1, (int) scale), 0.0625f, lookX, lookY, entity);
         } catch (Throwable ignored) {
-            // Never crash the GUI if a vanilla or modded entity renderer expects world state.
+            // Never crash the GUI if a vanilla or modded entity renderer expects live world state.
         }
     }
 
@@ -52,7 +54,6 @@ final class EntityPreviewCache {
         if (type == null) return null;
         Entity raw = type.create(mc.level, EntitySpawnReason.LOAD);
         if (!(raw instanceof LivingEntity living)) return null;
-        // Minecraft 26.3 throws if Entity.getId() is read before an ID is assigned (e.g. during item-in-hand rendering).
         living.setId(nextPreviewId--);
 
         CompoundTag tag = entry.buildNbt(variant);

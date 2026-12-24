@@ -8,16 +8,18 @@ import net.minecraft.resources.Identifier;
 
 /**
  * Shared visual constants and low-level drawing helpers for the Stickerbook GUI.
- * Keeps palette, safe page margins, and bevel/tab drawing in one place.
+ * Keeps palette, safe page margins, and bevel/tab/progress-bar drawing in one place.
  */
 final class StickerbookTheme {
     static final Identifier BOOK_BG =
             Identifier.fromNamespaceAndPath(Stickerbook.MOD_ID, "textures/gui/book_background.png");
 
-    // Verified safe inner margins for book_background.png (352x178 drawn at x+4, y+18)
-    static final int LEFT_X = 26;
+    // Verified safe inner margins for book_background.png (352x178 drawn at x+4, y+18).
+    // Left page is shifted right (+6px) so content sits centered between the left edge and spine.
+    static final int LEFT_X = 32;
+    static final int LEFT_PAGE_W = 130;
     static final int RIGHT_X = 192;
-    static final int PAGE_W = 136;
+    static final int RIGHT_PAGE_W = 136;
 
     // Warm leather & parchment palette
     static final int LEATHER_DK = 0xFF3E2316;
@@ -54,7 +56,7 @@ final class StickerbookTheme {
         g.fill(x + w - 1, y, x + w, y + h, br);
     }
 
-    /** Draws one top navigation tab above the book cover. */
+    /** Draws one compact top navigation tab above the book cover. */
     static void drawTab(GuiGraphicsExtractor g, Font font, int x, int y, int w, String label, boolean active) {
         int labelX = x + (w - font.width(label)) / 2;
         if (active) {
@@ -93,9 +95,5 @@ final class StickerbookTheme {
 
     static String capitalize(String s) {
         return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
-    }
-
-    static String truncate(String s, int maxLen) {
-        return s.length() <= maxLen ? s : s.substring(0, maxLen - 2) + "..";
     }
 }

@@ -4,6 +4,7 @@ import com.stickerbook.Stickerbook;
 import com.stickerbook.config.StickerbookConfig;
 import com.stickerbook.item.StickerItem;
 import com.stickerbook.item.StickerbookItem;
+import com.stickerbook.item.VoucherItem;
 import com.stickerbook.platform.PlatformServices;
 import com.stickerbook.sticker.StickerKey;
 import com.stickerbook.sticker.StickerRegistry;
@@ -68,7 +69,7 @@ public final class ModItems {
     }
 
     private static Supplier<Item> voucher(String id, Rarity rarity) {
-        return registerItem(id, props -> new Item(props.rarity(rarity)));
+        return registerItem(id, props -> new VoucherItem(props.rarity(rarity), "tooltip.stickerbook.voucher." + id));
     }
 
     public static void register() {

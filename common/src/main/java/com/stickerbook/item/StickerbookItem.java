@@ -57,6 +57,9 @@ public class StickerbookItem extends Item {
                 .withStyle(ChatFormatting.GRAY));
         tooltip.accept(Component.translatable("tooltip.stickerbook.duplicates", album.duplicateCount())
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("tooltip.stickerbook.hotkey",
+                Component.keybind("key.stickerbook.open").withStyle(ChatFormatting.WHITE))
+                .withStyle(ChatFormatting.GRAY));
 
         List<BonusSet> active = BonusRegistry.completedBy(album, tiers);
         if (!active.isEmpty()) {
