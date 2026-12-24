@@ -3,14 +3,19 @@ package com.stickerbook.network;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.stickerbook.Stickerbook;
+import com.stickerbook.album.AlbumData;
+import com.stickerbook.album.ClientAlbumCache;
+import com.stickerbook.album.PlayerAlbumStorage;
 import com.stickerbook.album.StickerbookFinder;
 import com.stickerbook.bonus.BonusRegistry;
 import com.stickerbook.bonus.BonusSet;
+import com.stickerbook.config.StickerbookConfig;
 import com.stickerbook.menu.StickerbookMenu;
 import com.stickerbook.platform.PlatformServices;
 import com.stickerbook.sticker.StickerRegistry;
 import com.stickerbook.sticker.StickerSetFile;
 import com.stickerbook.sticker.StickerSetMerger;
+import com.stickerbook.sticker.StickerTiers;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -21,10 +26,13 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Common packet definitions and handlers for C2S album actions and S2C registry sync. */
+/** Common packet definitions and handlers for C2S album actions and S2C registry/album sync. */
 public final class ModNetwork {
+    private static volatile MinecraftServer activeServer;
+
     private ModNetwork() {}
 
     public enum ActionType {
@@ -51,9 +59,15 @@ public final class ModNetwork {
         }
     }
 
-    /** Server -> Client sync of merged sticker sets and bonus sets (sent on join). */
-    public record SyncDataPayload(Map<String, String> stickerSetsJson, Map<String, String> bonusSetsJson)
-            implements CustomPacketPayload {
+    /** Server -> Client sync of merged sticker sets, bonus sets, and display-relevant server config. */
+    public record SyncDataPayload(
+            Map<String, String> stickerSetsJson,
+            Map<String, String> bonusSetsJson,
+            int duplicatesPerVoucher,
+            boolean includeVariants,
+            boolean includeBabies,
+            boolean includeShiny) implements CustomPacketPayload {
+
         public static final Type<SyncDataPayload> TYPE =
                 new Type<>(Identifier.fromNamespaceAndPath(Stickerbook.MOD_ID, "sync_data"));
 
@@ -63,6 +77,10 @@ public final class ModNetwork {
         public static final StreamCodec<ByteBuf, SyncDataPayload> STREAM_CODEC = StreamCodec.composite(
                 MAP_CODEC, SyncDataPayload::stickerSetsJson,
                 MAP_CODEC, SyncDataPayload::bonusSetsJson,
+                ByteBufCodecs.VAR_INT, SyncDataPayload::duplicatesPerVoucher,
+                ByteBufCodecs.BOOL, SyncDataPayload::includeVariants,
+                ByteBufCodecs.BOOL, SyncDataPayload::includeBabies,
+                ByteBufCodecs.BOOL, SyncDataPayload::includeShiny,
                 SyncDataPayload::new);
 
         @Override
@@ -71,14 +89,42 @@ public final class ModNetwork {
         }
     }
 
-    /** Server-side handler for {@link AlbumActionPayload}, invoked on the server thread by each loader. */
+    /** Server -> Client sync of the receiving player's own persistent {@link AlbumData}. */
+    public record SyncAlbumPayload(AlbumData album) implements CustomPacketPayload {
+        public static final Type<SyncAlbumPayload> TYPE =
+                new Type<>(Identifier.fromNamespaceAndPath(Stickerbook.MOD_ID, "sync_album"));
+
+        public static final StreamCodec<ByteBuf, SyncAlbumPayload> STREAM_CODEC = StreamCodec.composite(
+                AlbumData.STREAM_CODEC, SyncAlbumPayload::album,
+                SyncAlbumPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public static void setActiveServer(MinecraftServer server) {
+        activeServer = server;
+    }
+
+    /** Broadcasts updated sets & config to all online players after a live {@code /reload}. */
+    public static void syncAllOnlinePlayers() {
+        MinecraftServer server = activeServer;
+        if (server == null) return;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            syncDataToPlayer(player);
+        }
+    }
+
+    /** Server-side handler for {@link AlbumActionPayload}. */
     public static void handleAlbumAction(ServerPlayer player, AlbumActionPayload payload) {
         ActionType[] values = ActionType.values();
         if (payload.actionOrdinal() < 0 || payload.actionOrdinal() >= values.length) return;
         ActionType action = values[payload.actionOrdinal()];
 
         if (action == ActionType.OPEN_CARRIED_BOOK) {
-            if (!StickerbookFinder.findCarriedBooks(player).isEmpty()) {
+            if (StickerbookFinder.hasCarriedBook(player)) {
                 StickerbookMenu.openFor(player, StickerbookMenu.SOURCE_CARRIED);
             }
             return;
@@ -95,7 +141,7 @@ public final class ModNetwork {
         }
     }
 
-    /** Client-side handler for {@link SyncDataPayload}, invoked on the client thread by each loader. */
+    /** Client-side handler for {@link SyncDataPayload}. */
     public static void handleSyncData(SyncDataPayload payload) {
         List<StickerSetMerger.Source> sources = new ArrayList<>();
         payload.stickerSetsJson().forEach((idStr, json) -> {
@@ -118,10 +164,24 @@ public final class ModNetwork {
                     .ifPresent(def -> bonuses.put(id, def.withId(id)));
         });
         BonusRegistry.replace(bonuses);
+
+        ClientAlbumCache.setServerConfig(
+                payload.duplicatesPerVoucher(),
+                new StickerTiers(payload.includeVariants(), payload.includeBabies(), payload.includeShiny()));
     }
 
-    /** Sends the server's currently loaded sticker sets and bonus sets to a joining player. */
-    public static void syncToPlayer(ServerPlayer player) {
+    /** Client-side handler for {@link SyncAlbumPayload}. */
+    public static void handleSyncAlbum(SyncAlbumPayload payload) {
+        ClientAlbumCache.setAlbum(payload.album());
+    }
+
+    /** Sends sets, bonuses, config, and the player's own album to a joining player. */
+    public static void syncAllToPlayer(ServerPlayer player) {
+        syncDataToPlayer(player);
+        syncAlbumToPlayer(player, PlayerAlbumStorage.getAlbum(player));
+    }
+
+    public static void syncDataToPlayer(ServerPlayer player) {
         Map<String, String> setJson = new LinkedHashMap<>();
         StickerRegistry.sets().forEach((id, set) -> {
             StickerSetFile file = new StickerSetFile(
@@ -140,7 +200,14 @@ public final class ModNetwork {
                     .result()
                     .ifPresent(el -> bonusJson.put(id.toString(), el.toString()));
         });
-        PlatformServices.INSTANCE.sendToPlayer(player, new SyncDataPayload(setJson, bonusJson));
+        StickerbookConfig cfg = StickerbookConfig.get();
+        PlatformServices.INSTANCE.sendToPlayer(player, new SyncDataPayload(
+                setJson, bonusJson, cfg.duplicatesPerVoucher,
+                cfg.includeVariants, cfg.includeBabies, cfg.includeShiny));
+    }
+
+    public static void syncAlbumToPlayer(ServerPlayer player, AlbumData album) {
+        PlatformServices.INSTANCE.sendToPlayer(player, new SyncAlbumPayload(album));
     }
 
     public static void sendDepositAllDupes() {

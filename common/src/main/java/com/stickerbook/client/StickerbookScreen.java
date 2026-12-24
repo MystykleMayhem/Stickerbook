@@ -4,7 +4,7 @@ import static com.stickerbook.client.StickerbookTheme.*;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.stickerbook.album.AlbumData;
-import com.stickerbook.config.StickerbookConfig;
+import com.stickerbook.album.ClientAlbumCache;
 import com.stickerbook.menu.StickerbookMenu;
 import com.stickerbook.sticker.StickerEntry;
 import com.stickerbook.sticker.StickerRegistry;
@@ -191,7 +191,7 @@ public class StickerbookScreen extends AbstractContainerScreen<StickerbookMenu> 
     private List<StickerEntry> filteredEntries(StickerSet set, AlbumData album) {
         String q = searchBox == null ? "" : searchBox.getValue().trim().toLowerCase(Locale.ROOT);
         String filter = FILTERS[filterIndex];
-        StickerTiers tiers = StickerbookConfig.get().tiers();
+        StickerTiers tiers = ClientAlbumCache.tiers();
 
         List<StickerEntry> out = new ArrayList<>();
         for (StickerEntry e : set.entries()) {

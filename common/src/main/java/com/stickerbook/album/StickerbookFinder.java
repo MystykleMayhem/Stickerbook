@@ -24,6 +24,11 @@ public final class StickerbookFinder {
 
     private StickerbookFinder() {}
 
+    /** Returns true if the player has at least one Stickerbook in inventory, offhand, or an accessory slot. */
+    public static boolean hasCarriedBook(Player player) {
+        return !findCarriedBooks(player).isEmpty();
+    }
+
     /** Returns every Stickerbook stack carried by the player (inventory + optional accessory slots). */
     public static List<ItemStack> findCarriedBooks(Player player) {
         List<ItemStack> books = new ArrayList<>();

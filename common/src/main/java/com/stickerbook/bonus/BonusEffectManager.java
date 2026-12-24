@@ -1,6 +1,7 @@
 package com.stickerbook.bonus;
 
 import com.stickerbook.album.AlbumData;
+import com.stickerbook.album.PlayerAlbumStorage;
 import com.stickerbook.album.StickerbookFinder;
 import com.stickerbook.config.StickerbookConfig;
 import java.util.List;
@@ -15,14 +16,14 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Applies passive perks from completed {@link BonusSet}s while the player carries a Stickerbook
- * (in inventory or a Curios/Trinkets/Accessories slot).
+ * Applies passive perks from the player's own completed {@link BonusSet}s — ONLY while the player
+ * carries a Stickerbook in their inventory, offhand, or a Curios/Trinkets/Accessories slot.
  */
 public final class BonusEffectManager {
     private static final int CHECK_INTERVAL_TICKS = 20;
     private static final int EFFECT_DURATION_TICKS = 60;
 
-    /** Players who currently have creative flight granted specifically by Stickerbook. */
+    /** Players who currently have flight granted specifically by Stickerbook. */
     private static final Set<UUID> FLIGHT_GRANTED = ConcurrentHashMap.newKeySet();
 
     private BonusEffectManager() {}
@@ -31,8 +32,14 @@ public final class BonusEffectManager {
     public static void onPlayerTick(ServerPlayer serverPlayer) {
         if ((serverPlayer.tickCount % CHECK_INTERVAL_TICKS) != 0) return;
 
-        List<AlbumData> albums = StickerbookFinder.findCarriedAlbums(serverPlayer);
-        List<BonusSet> active = BonusRegistry.completedByAny(albums, StickerbookConfig.get().tiers());
+        // Player must have a Stickerbook on them or equipped in an accessory slot to receive effects.
+        if (!StickerbookFinder.hasCarriedBook(serverPlayer)) {
+            updateFlight(serverPlayer, false);
+            return;
+        }
+
+        AlbumData album = PlayerAlbumStorage.getAlbum(serverPlayer);
+        List<BonusSet> active = BonusRegistry.completedBy(album, StickerbookConfig.get().tiers());
 
         boolean wantsFlight = false;
         for (BonusSet set : active) {
@@ -78,10 +85,13 @@ public final class BonusEffectManager {
         }
     }
 
-    /** Total flat sticker drop bonus (e.g. 0.01 = +1%) from all completed bonus sets carried by this player. */
+    /** Total flat sticker drop bonus (e.g. 0.01 = +1%) if carrying a book with drop-bonus sets completed. */
     public static double dropBonus(Player player) {
-        List<AlbumData> albums = StickerbookFinder.findCarriedAlbums(player);
-        return dropBonus(BonusRegistry.completedByAny(albums, StickerbookConfig.get().tiers()));
+        if (!(player instanceof ServerPlayer serverPlayer) || !StickerbookFinder.hasCarriedBook(serverPlayer)) {
+            return 0;
+        }
+        AlbumData album = PlayerAlbumStorage.getAlbum(serverPlayer);
+        return dropBonus(BonusRegistry.completedBy(album, StickerbookConfig.get().tiers()));
     }
 
     /** Pure helper for unit testing. */

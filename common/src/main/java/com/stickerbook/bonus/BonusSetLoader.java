@@ -42,6 +42,7 @@ public final class BonusSetLoader extends SimplePreparableReloadListener<Map<Ide
     @Override
     protected void apply(Map<Identifier, BonusSet> loaded, ResourceManager manager, ProfilerFiller profiler) {
         BonusRegistry.replace(loaded);
+        com.stickerbook.network.ModNetwork.syncAllOnlinePlayers();
         Stickerbook.LOGGER.info("Loaded {} sticker bonus sets", loaded.size());
     }
 }

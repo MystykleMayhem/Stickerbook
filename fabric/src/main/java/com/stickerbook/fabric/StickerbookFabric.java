@@ -12,6 +12,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -28,7 +29,6 @@ public final class StickerbookFabric implements ModInitializer {
     public void onInitialize() {
         Stickerbook.init();
 
-        // Reload listeners (sticker sets + bonus sets)
         ResourceLoader serverData = ResourceLoader.get(PackType.SERVER_DATA);
         serverData.registerReloadListener(
                 Identifier.fromNamespaceAndPath(Stickerbook.MOD_ID, StickerSetLoader.DIRECTORY),
@@ -37,13 +37,16 @@ public final class StickerbookFabric implements ModInitializer {
                 Identifier.fromNamespaceAndPath(Stickerbook.MOD_ID, BonusSetLoader.DIRECTORY),
                 new BonusSetLoader());
 
-        // Networking payloads & C2S handler
+        // Networking payload types (registered exactly once) & C2S handler
         PayloadTypeRegistry.serverboundPlay().register(ModNetwork.AlbumActionPayload.TYPE, ModNetwork.AlbumActionPayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModNetwork.SyncDataPayload.TYPE, ModNetwork.SyncDataPayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ModNetwork.SyncAlbumPayload.TYPE, ModNetwork.SyncAlbumPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(ModNetwork.AlbumActionPayload.TYPE, (payload, ctx) ->
                 ctx.server().execute(() -> ModNetwork.handleAlbumAction(ctx.player(), payload)));
 
-        // Gameplay events
+        // Lifecycle & gameplay events
+        ServerLifecycleEvents.SERVER_STARTED.register(ModNetwork::setActiveServer);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ModNetwork.setActiveServer(null));
         ServerLivingEntityEvents.AFTER_DEATH.register(MobStickerDrops::onEntityDeath);
         LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
             if (source.isBuiltin()) {
@@ -55,7 +58,7 @@ public final class StickerbookFabric implements ModInitializer {
                 BonusEffectManager.onPlayerTick(player);
             }
         });
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ModNetwork.syncToPlayer(handler.player));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ModNetwork.syncAllToPlayer(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 BonusEffectManager.clearFlightTracking(handler.player.getUUID()));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->

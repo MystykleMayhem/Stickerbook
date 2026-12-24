@@ -3,7 +3,7 @@ package com.stickerbook.client;
 import static com.stickerbook.client.StickerbookTheme.*;
 
 import com.stickerbook.album.AlbumData;
-import com.stickerbook.config.StickerbookConfig;
+import com.stickerbook.album.ClientAlbumCache;
 import com.stickerbook.network.ModNetwork;
 import com.stickerbook.sticker.StickerEntry;
 import com.stickerbook.sticker.StickerKey;
@@ -59,7 +59,7 @@ final class AlbumTabRenderer {
         }
         speciesIndex = Math.clamp(speciesIndex, 0, entries.size() - 1);
         StickerEntry entry = entries.get(speciesIndex);
-        StickerTiers tiers = StickerbookConfig.get().tiers();
+        StickerTiers tiers = ClientAlbumCache.tiers();
 
         renderLeftSpotlight(g, font, mc, x + LEFT_X, y, set, entry, album, tiers, mouseX, mouseY);
         renderRightSlots(g, font, mc, x + RIGHT_X, y, set, entry, entries.size(), album, tiers, mouseX, mouseY);
@@ -193,7 +193,7 @@ final class AlbumTabRenderer {
     private boolean handleVariantTileClick(double mx, double my, int rx, int y, StickerSet set, List<StickerEntry> entries) {
         if (entries.isEmpty()) return false;
         StickerEntry entry = entries.get(Math.min(speciesIndex, entries.size() - 1));
-        List<StickerKey> slots = displaySlots(set, entry, StickerbookConfig.get().tiers());
+        List<StickerKey> slots = displaySlots(set, entry, ClientAlbumCache.tiers());
         int start = variantPage * VARIANTS_PER_PAGE;
         int end = Math.min(slots.size(), start + VARIANTS_PER_PAGE);
         for (int i = start; i < end; i++) {

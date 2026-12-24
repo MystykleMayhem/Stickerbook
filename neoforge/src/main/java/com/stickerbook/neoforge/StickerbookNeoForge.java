@@ -18,6 +18,8 @@ import net.neoforged.neoforge.event.LootTableLoadEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -31,6 +33,8 @@ public final class StickerbookNeoForge {
         modBus.addListener(this::onRegisterPayloads);
 
         IEventBus gameBus = NeoForge.EVENT_BUS;
+        gameBus.addListener(this::onServerStarted);
+        gameBus.addListener(this::onServerStopped);
         gameBus.addListener(this::onAddReloadListeners);
         gameBus.addListener(this::onLivingDeath);
         gameBus.addListener(this::onLootTableLoad);
@@ -39,6 +43,14 @@ public final class StickerbookNeoForge {
         gameBus.addListener(this::onPlayerLogout);
         gameBus.addListener(this::onPlayerRespawn);
         gameBus.addListener(this::onRegisterCommands);
+    }
+
+    private void onServerStarted(ServerStartedEvent event) {
+        ModNetwork.setActiveServer(event.getServer());
+    }
+
+    private void onServerStopped(ServerStoppedEvent event) {
+        ModNetwork.setActiveServer(null);
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
@@ -53,6 +65,8 @@ public final class StickerbookNeoForge {
                 }));
         registrar.playToClient(ModNetwork.SyncDataPayload.TYPE, ModNetwork.SyncDataPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ModNetwork.handleSyncData(payload)));
+        registrar.playToClient(ModNetwork.SyncAlbumPayload.TYPE, ModNetwork.SyncAlbumPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> ModNetwork.handleSyncAlbum(payload)));
     }
 
     private void onAddReloadListeners(AddServerReloadListenersEvent event) {
@@ -79,7 +93,7 @@ public final class StickerbookNeoForge {
 
     private void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
-            ModNetwork.syncToPlayer(sp);
+            ModNetwork.syncAllToPlayer(sp);
         }
     }
 

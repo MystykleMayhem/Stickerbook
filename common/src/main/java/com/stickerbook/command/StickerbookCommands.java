@@ -4,9 +4,9 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.stickerbook.album.PlayerAlbumStorage;
 import com.stickerbook.config.StickerbookConfig;
 import com.stickerbook.item.StickerItem;
-import com.stickerbook.loot.PityTracker;
 import com.stickerbook.loot.StickerRoller;
 import com.stickerbook.sticker.StickerEntry;
 import com.stickerbook.sticker.StickerKey;
@@ -58,6 +58,10 @@ public final class StickerbookCommands {
                         .then(Commands.argument("player", EntityArgument.player())
                                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                 .executes(ctx -> showPity(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                .then(Commands.literal("reset")
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> resetPlayer(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                 .then(Commands.literal("give")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("player", EntityArgument.player())
@@ -93,13 +97,19 @@ public final class StickerbookCommands {
 
     private static int showPity(CommandSourceStack source, ServerPlayer target) {
         int threshold = StickerbookConfig.get().pityKills;
-        int kills = PityTracker.killsSinceDrop(target.getUUID());
+        int kills = PlayerAlbumStorage.killsSinceDrop(target);
         if (threshold <= 0) {
             source.sendSuccess(() -> Component.literal("Stickerbook pity system is disabled."), false);
         } else {
             source.sendSuccess(() -> Component.literal(
                     target.getName().getString() + ": " + kills + " / " + threshold + " kills toward guaranteed sticker."), false);
         }
+        return 1;
+    }
+
+    private static int resetPlayer(CommandSourceStack source, ServerPlayer target) {
+        PlayerAlbumStorage.resetPlayer(target);
+        source.sendSuccess(() -> Component.literal("Reset Stickerbook progress for " + target.getName().getString()), true);
         return 1;
     }
 

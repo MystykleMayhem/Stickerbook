@@ -1,9 +1,10 @@
 package com.stickerbook.menu;
 
 import com.stickerbook.album.AlbumData;
+import com.stickerbook.album.ClientAlbumCache;
+import com.stickerbook.album.PlayerAlbumStorage;
 import com.stickerbook.album.StickerbookFinder;
 import com.stickerbook.config.StickerbookConfig;
-import com.stickerbook.item.StickerbookItem;
 import com.stickerbook.platform.PlatformServices;
 import com.stickerbook.registry.ModComponents;
 import com.stickerbook.registry.ModItems;
@@ -62,8 +63,9 @@ public class StickerbookMenu extends AbstractContainerMenu {
     private final SimpleContainer dupeDepositContainer = new SimpleContainer(1);
     private boolean dupeSlotVisible = false;
 
-    /** Opens the Stickerbook screen for the given player via the active loader's extended menu API. */
+    /** Opens the Stickerbook screen for the given player, migrating any legacy item-stored data first. */
     public static void openFor(ServerPlayer player, int sourceMode) {
+        StickerbookFinder.findCarriedBooks(player).forEach(book -> PlayerAlbumStorage.migrateLegacyBook(player, book));
         PlatformServices.INSTANCE.openStickerbookMenu(player, sourceMode);
     }
 
@@ -130,15 +132,19 @@ public class StickerbookMenu extends AbstractContainerMenu {
         return carried.isEmpty() ? ItemStack.EMPTY : carried.get(0);
     }
 
+    /** Returns the player's own album (server-side persistent storage or client-side synced cache). */
     public AlbumData getAlbumData() {
-        ItemStack book = getBookStack();
-        return book.is(ModItems.STICKERBOOK.get()) ? StickerbookItem.getAlbum(book) : AlbumData.EMPTY;
+        if (player instanceof ServerPlayer serverPlayer) {
+            return PlayerAlbumStorage.getAlbum(serverPlayer);
+        }
+        return ClientAlbumCache.getAlbum();
     }
 
     private void saveAlbumData(AlbumData data) {
-        ItemStack book = getBookStack();
-        if (book.is(ModItems.STICKERBOOK.get())) {
-            StickerbookItem.setAlbum(book, data);
+        if (player instanceof ServerPlayer serverPlayer) {
+            PlayerAlbumStorage.setAlbum(serverPlayer, data);
+        } else {
+            ClientAlbumCache.setAlbum(data);
         }
     }
 

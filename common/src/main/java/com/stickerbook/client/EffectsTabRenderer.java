@@ -3,10 +3,10 @@ package com.stickerbook.client;
 import static com.stickerbook.client.StickerbookTheme.*;
 
 import com.stickerbook.album.AlbumData;
+import com.stickerbook.album.ClientAlbumCache;
 import com.stickerbook.bonus.BonusPerk;
 import com.stickerbook.bonus.BonusRegistry;
 import com.stickerbook.bonus.BonusSet;
-import com.stickerbook.config.StickerbookConfig;
 import com.stickerbook.sticker.StickerKey;
 import com.stickerbook.sticker.StickerTiers;
 import java.util.ArrayList;
@@ -27,7 +27,7 @@ final class EffectsTabRenderer {
 
     void render(GuiGraphicsExtractor g, Font font, int x, int y, AlbumData album, int mouseX, int mouseY) {
         List<BonusSet> all = new ArrayList<>(BonusRegistry.all().values());
-        StickerTiers tiers = StickerbookConfig.get().tiers();
+        StickerTiers tiers = ClientAlbumCache.tiers();
 
         int totalPages = Math.max(1, (all.size() + PER_SPREAD - 1) / PER_SPREAD);
         page = Math.clamp(page, 0, totalPages - 1);

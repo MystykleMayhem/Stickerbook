@@ -3,7 +3,7 @@ package com.stickerbook.client;
 import static com.stickerbook.client.StickerbookTheme.*;
 
 import com.stickerbook.album.AlbumData;
-import com.stickerbook.config.StickerbookConfig;
+import com.stickerbook.album.ClientAlbumCache;
 import com.stickerbook.menu.StickerbookMenu;
 import com.stickerbook.network.ModNetwork;
 import net.minecraft.client.gui.Font;
@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 final class DupesTabRenderer {
 
     void render(GuiGraphicsExtractor g, Font font, int x, int y, AlbumData album) {
-        int cost = StickerbookConfig.get().duplicatesPerVoucher;
+        int cost = ClientAlbumCache.duplicatesPerVoucher();
         int dupes = album.duplicateCount();
 
         // Left page: Dupes summary + drag-and-drop deposit slot + Deposit All button

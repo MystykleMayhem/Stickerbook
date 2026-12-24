@@ -1,5 +1,6 @@
 package com.stickerbook.loot;
 
+import com.stickerbook.album.PlayerAlbumStorage;
 import com.stickerbook.bonus.BonusEffectManager;
 import com.stickerbook.config.StickerbookConfig;
 import com.stickerbook.item.StickerItem;
@@ -11,6 +12,7 @@ import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -52,8 +54,8 @@ public final class MobStickerDrops {
         };
 
         if (key.isPresent()) {
-            if (killer != null) PityTracker.reset(killer.getUUID());
-        } else if (killer != null && PityTracker.recordDryKill(killer.getUUID(), cfg.pityKills)) {
+            if (killer instanceof ServerPlayer sp) PlayerAlbumStorage.resetPity(sp);
+        } else if (killer instanceof ServerPlayer sp && PlayerAlbumStorage.recordDryKill(sp, cfg.pityKills)) {
             key = StickerRoller.randomSticker(StickerRegistry.sets().values(), entity.getRandom(), rates.tiers());
         }
 

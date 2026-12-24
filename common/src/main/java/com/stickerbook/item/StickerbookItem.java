@@ -1,11 +1,11 @@
 package com.stickerbook.item;
 
 import com.stickerbook.album.AlbumData;
+import com.stickerbook.album.ClientAlbumCache;
+import com.stickerbook.album.PlayerAlbumStorage;
 import com.stickerbook.bonus.BonusRegistry;
 import com.stickerbook.bonus.BonusSet;
-import com.stickerbook.config.StickerbookConfig;
 import com.stickerbook.menu.StickerbookMenu;
-import com.stickerbook.registry.ModComponents;
 import com.stickerbook.sticker.StickerRegistry;
 import com.stickerbook.sticker.StickerTiers;
 import java.util.List;
@@ -23,23 +23,19 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
-/** The Stickerbook album item; holds collected stickers, duplicate pool, and active set bonuses. */
+/**
+ * The Stickerbook item: acts as a personal viewer/key to the player's own persistent album progress.
+ * Carrying or equipping a Stickerbook activates the player's unlocked set effects.
+ */
 public class StickerbookItem extends Item {
     public StickerbookItem(Properties properties) {
         super(properties);
     }
 
-    public static AlbumData getAlbum(ItemStack stack) {
-        return stack.getOrDefault(ModComponents.ALBUM_DATA.get(), AlbumData.EMPTY);
-    }
-
-    public static void setAlbum(ItemStack stack, AlbumData data) {
-        stack.set(ModComponents.ALBUM_DATA.get(), data);
-    }
-
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+            PlayerAlbumStorage.migrateLegacyBook(serverPlayer, player.getItemInHand(hand));
             int source = hand == InteractionHand.MAIN_HAND ? StickerbookMenu.SOURCE_MAIN_HAND : StickerbookMenu.SOURCE_OFF_HAND;
             StickerbookMenu.openFor(serverPlayer, source);
         }
@@ -49,8 +45,8 @@ public class StickerbookItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
-        AlbumData album = getAlbum(stack);
-        StickerTiers tiers = StickerbookConfig.get().tiers();
+        AlbumData album = ClientAlbumCache.getAlbum();
+        StickerTiers tiers = ClientAlbumCache.tiers();
         int total = StickerRegistry.allStickers(tiers).size();
 
         tooltip.accept(Component.translatable("tooltip.stickerbook.collected", album.collected().size(), total)

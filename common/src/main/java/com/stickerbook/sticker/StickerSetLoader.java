@@ -46,6 +46,7 @@ public final class StickerSetLoader extends SimplePreparableReloadListener<List<
         Map<Identifier, StickerSet> sets = StickerSetMerger.merge(sources);
         sets.values().forEach(StickerSetLoader::warnInvalid);
         StickerRegistry.replace(sets);
+        com.stickerbook.network.ModNetwork.syncAllOnlinePlayers();
         sets.values().forEach(s -> Stickerbook.LOGGER.info("Loaded sticker set {} ({} entries, {} stickers)",
                 s.id(), s.entries().size(), s.stickers(StickerTiers.ALL).size()));
     }
