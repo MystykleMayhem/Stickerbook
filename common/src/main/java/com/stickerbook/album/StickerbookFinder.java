@@ -1,11 +1,13 @@
 package com.stickerbook.album;
 
+import com.stickerbook.Stickerbook;
 import com.stickerbook.registry.ModComponents;
 import com.stickerbook.registry.ModItems;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -14,9 +16,12 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Locates all Stickerbooks currently carried by a player across main inventory, offhand,
- * and (when installed) Curios, Trinkets, or Accessories slots via zero-dependency reflection hooks.
+ * and (when installed) Curios, Trinkets (including Trinkets Updated / forks), or Accessories slots
+ * via zero-dependency reflection hooks.
  */
 public final class StickerbookFinder {
+    private static final String[] STACK_ACCESSORS = {"stack", "getStack", "getB", "getRight", "second", "getValue"};
+
     private static volatile boolean hooksInitialized = false;
     private static Method curiosInventory;
     private static Method trinketsComponent;
@@ -41,9 +46,9 @@ public final class StickerbookFinder {
         }
 
         initHooksOnce();
-        collectReflected(unwrapOptional(invokeQuiet(curiosInventory, null, player)), "findCurios", "stack", bookItem, books);
-        collectReflected(unwrapOptional(invokeQuiet(trinketsComponent, null, player)), "getEquipped", "getB", bookItem, books);
-        collectReflected(invokeQuiet(accessoriesCapability, null, player), "getEquipped", "stack", bookItem, books);
+        collectEquipped(unwrapOptional(invokeQuiet(curiosInventory, null, player)), "findCurios", bookItem, books);
+        collectEquipped(unwrapOptional(invokeQuiet(trinketsComponent, null, player)), "getEquipped", bookItem, books);
+        collectEquipped(invokeQuiet(accessoriesCapability, null, player), "getEquipped", bookItem, books);
         return books;
     }
 
@@ -65,20 +70,61 @@ public final class StickerbookFinder {
             curiosInventory = lookupMethod("top.theillusivec4.curios.api.CuriosApi", "getCuriosInventory", LivingEntity.class);
             trinketsComponent = lookupMethod("dev.emi.trinkets.api.TrinketsApi", "getTrinketComponent", LivingEntity.class);
             accessoriesCapability = lookupMethod("io.wispforest.accessories.api.AccessoriesCapability", "get", LivingEntity.class);
+            if (curiosInventory != null) Stickerbook.LOGGER.info("Stickerbook detected Curios API");
+            if (trinketsComponent != null) Stickerbook.LOGGER.info("Stickerbook detected Trinkets API");
+            if (accessoriesCapability != null) Stickerbook.LOGGER.info("Stickerbook detected Accessories API");
             hooksInitialized = true;
         }
     }
 
-    /** Shared reflection walker for Curios/Trinkets/Accessories equipped-item lists. */
-    private static void collectReflected(Object handler, String listMethod, String stackMethod,
-                                         Item bookItem, List<ItemStack> out) {
+    /**
+     * Queries an accessory handler via {@code methodName(Item)}, falling back to {@code methodName(Predicate)}
+     * and {@code getAllEquipped()}, then extracts matching {@link ItemStack}s regardless of wrapper type
+     * ({@code Tuple}, {@code Pair}, {@code SlotResult}, {@code TrinketSlotAccess}, etc.).
+     */
+    private static void collectEquipped(Object handler, String methodName, Item bookItem, List<ItemStack> out) {
         if (handler == null) return;
-        Object list = invokeQuiet(lookupMethod(handler.getClass(), listMethod, Item.class), handler, bookItem);
-        if (!(list instanceof Iterable<?> entries)) return;
-        for (Object entry : entries) {
-            Object raw = invokeQuiet(lookupMethod(entry.getClass(), stackMethod), entry);
-            if (raw instanceof ItemStack stack && stack.is(bookItem)) out.add(stack);
+        Class<?> cls = handler.getClass();
+        Object list = null;
+
+        Method byItem = lookupMethod(cls, methodName, Item.class);
+        if (byItem != null) {
+            list = invokeQuiet(byItem, handler, bookItem);
         }
+        if (list == null) {
+            Method byPredicate = lookupMethod(cls, methodName, Predicate.class);
+            if (byPredicate != null) {
+                Predicate<ItemStack> match = s -> s.is(bookItem);
+                list = invokeQuiet(byPredicate, handler, match);
+            }
+        }
+        if (list == null) {
+            Method all = lookupMethod(cls, "getAllEquipped");
+            if (all != null) {
+                list = invokeQuiet(all, handler);
+            }
+        }
+        if (!(list instanceof Iterable<?> entries)) return;
+
+        for (Object entry : entries) {
+            ItemStack stack = extractStack(entry);
+            if (stack != null && stack.is(bookItem)) {
+                out.add(stack);
+            }
+        }
+    }
+
+    private static ItemStack extractStack(Object entry) {
+        if (entry == null) return null;
+        if (entry instanceof ItemStack s) return s;
+        Class<?> cls = entry.getClass();
+        for (String name : STACK_ACCESSORS) {
+            Method m = lookupMethod(cls, name);
+            if (m != null && invokeQuiet(m, entry) instanceof ItemStack s) {
+                return s;
+            }
+        }
+        return null;
     }
 
     private static Object unwrapOptional(Object maybeOpt) {
