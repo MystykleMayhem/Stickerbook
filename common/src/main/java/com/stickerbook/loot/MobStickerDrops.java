@@ -9,13 +9,20 @@ import com.stickerbook.sticker.StickerRegistry.SetEntry;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.gamerules.GameRules;
 
-/** Drops stickers when living mobs die. Invoked by Fabric/NeoForge death-event listeners. */
+/**
+ * Drops stickers when living mobs die:
+ * applies own-sticker chance (+ Looting bonus), random-sticker chance (+ set bonus),
+ * and the per-player pity counter ({@link PityTracker}).
+ */
 public final class MobStickerDrops {
     private MobStickerDrops() {}
 
@@ -24,14 +31,18 @@ public final class MobStickerDrops {
         if (!level.getGameRules().get(GameRules.MOB_DROPS)) return;
 
         StickerbookConfig cfg = StickerbookConfig.get();
-        if (cfg.requirePlayerKill && !(source.getEntity() instanceof Player)) return;
+        Player killer = source.getEntity() instanceof Player p ? p : null;
+        if (cfg.requirePlayerKill && killer == null) return;
 
         StickerRoller.Rates rates = rates(cfg);
-        double bonus = source.getEntity() instanceof Player killer ? BonusEffectManager.dropBonus(killer) : 0;
+        double dropBonus = killer != null ? BonusEffectManager.dropBonus(killer) : 0;
+        int looting = killer != null ? lootingLevel(level, killer) : 0;
+
         List<SetEntry> own = StickerRegistry.forEntity(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
         SetEntry ownEntry = own.isEmpty() ? null : own.get(entity.getRandom().nextInt(own.size()));
-        double ownChance = ownEntry == null ? 0 : StickerRoller.ownChance(ownEntry, rates);
-        double randomChance = rates.randomChance() + bonus;
+        double ownChance = ownEntry == null ? 0
+                : Math.min(1.0, StickerRoller.ownChance(ownEntry, rates) + looting * cfg.lootingBonusPerLevel);
+        double randomChance = rates.randomChance() + dropBonus;
 
         Optional<StickerKey> key = switch (StickerRoller.rollKill(entity.getRandom(), ownChance, randomChance)) {
             case OWN -> Optional.of(StickerRoller.ownSticker(ownEntry,
@@ -39,8 +50,22 @@ public final class MobStickerDrops {
             case RANDOM -> StickerRoller.randomSticker(StickerRegistry.sets().values(), entity.getRandom(), rates.tiers());
             case NONE -> Optional.empty();
         };
+
+        if (key.isPresent()) {
+            if (killer != null) PityTracker.reset(killer.getUUID());
+        } else if (killer != null && PityTracker.recordDryKill(killer.getUUID(), cfg.pityKills)) {
+            key = StickerRoller.randomSticker(StickerRegistry.sets().values(), entity.getRandom(), rates.tiers());
+        }
+
         key.map(k -> StickerRoller.maybeShiny(k, entity.getRandom(), rates))
                 .ifPresent(k -> entity.spawnAtLocation(level, StickerItem.create(k)));
+    }
+
+    private static int lootingLevel(ServerLevel level, Player killer) {
+        return level.registryAccess().lookup(Registries.ENCHANTMENT)
+                .flatMap(reg -> reg.get(Enchantments.LOOTING))
+                .map(holder -> EnchantmentHelper.getEnchantmentLevel(holder, killer))
+                .orElse(0);
     }
 
     public static StickerRoller.Rates rates(StickerbookConfig cfg) {

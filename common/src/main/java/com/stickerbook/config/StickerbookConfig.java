@@ -26,10 +26,14 @@ public final class StickerbookConfig {
     public double randomStickerChance = 0.01;
     /** Only player kills drop stickers (regulates mob farms). */
     public boolean requirePlayerKill = true;
+    /** Flat bonus added to own-sticker drop chance per level of Looting (0.005 = +0.5% per level). */
+    public double lootingBonusPerLevel = 0.005;
+    /** Guaranteed random sticker after this many valid player kills with no drop (0 disables pity). */
+    public int pityKills = 50;
 
     // --- chests ---
     /** Chance a generated chest from {@link #chestLootTables} contains stickers. */
-    public double chestStickerChance = 0.01;
+    public double chestStickerChance = 0.10;
     public int chestMinDrops = 1;
     public int chestMaxDrops = 1;
     public List<String> chestLootTables = new ArrayList<>(List.of(
@@ -104,6 +108,8 @@ public final class StickerbookConfig {
     void sanitize() {
         ownStickerChance = clamp01(ownStickerChance);
         randomStickerChance = clamp01(randomStickerChance);
+        lootingBonusPerLevel = clamp01(lootingBonusPerLevel);
+        pityKills = Math.max(0, pityKills);
         chestStickerChance = clamp01(chestStickerChance);
         shinyChance = clamp01(shinyChance);
         chestMinDrops = Math.max(1, chestMinDrops);

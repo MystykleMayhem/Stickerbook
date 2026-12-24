@@ -1,9 +1,13 @@
 package com.stickerbook.registry;
 
 import com.stickerbook.Stickerbook;
+import com.stickerbook.config.StickerbookConfig;
 import com.stickerbook.item.StickerItem;
 import com.stickerbook.item.StickerbookItem;
 import com.stickerbook.platform.PlatformServices;
+import com.stickerbook.sticker.StickerKey;
+import com.stickerbook.sticker.StickerRegistry;
+import com.stickerbook.sticker.StickerTiers;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -43,6 +47,18 @@ public final class ModItems {
                     new ItemStack(DRAGONS_BREATH_VOUCHER.get()),
                     new ItemStack(NETHERITE_VOUCHER.get()),
                     new ItemStack(NETHER_STAR_VOUCHER.get())));
+
+    /** Dedicated Creative / JEI tab listing every non-shiny mob sticker for browsing & cheat-mode testing. */
+    public static final Supplier<CreativeModeTab> STICKERS_TAB = PlatformServices.INSTANCE.registerCreativeTab(
+            "stickers",
+            Component.translatable("itemGroup.stickerbook.stickers"),
+            () -> new ItemStack(STICKER.get()),
+            () -> {
+                StickerTiers tiers = StickerbookConfig.get().tiers();
+                StickerTiers nonShiny = new StickerTiers(tiers.variants(), tiers.babies(), false);
+                List<StickerKey> all = StickerRegistry.allStickers(nonShiny);
+                return all.stream().map(StickerItem::create).toList();
+            });
 
     private ModItems() {}
 

@@ -51,8 +51,33 @@ class StickerRollerTest {
     void defaultsMatchRequestedRates() {
         assertEquals(0.02, CFG.ownStickerChance);
         assertEquals(0.01, CFG.randomStickerChance);
-        assertEquals(0.01, CFG.chestStickerChance);
+        assertEquals(0.10, CFG.chestStickerChance);
         assertEquals(0.05, CFG.shinyChance);
+        assertEquals(50, CFG.pityKills);
+        assertEquals(0.005, CFG.lootingBonusPerLevel);
+    }
+
+    @Test
+    void pityTriggersOnFiftiethDryKillAndResetsOnDrop() {
+        java.util.UUID player = java.util.UUID.randomUUID();
+        try {
+            for (int i = 1; i < 50; i++) {
+                assertFalse(PityTracker.recordDryKill(player, 50), "Should not trigger on kill " + i);
+                assertEquals(i, PityTracker.killsSinceDrop(player));
+            }
+            assertTrue(PityTracker.recordDryKill(player, 50), "Must trigger on 50th dry kill");
+            assertEquals(0, PityTracker.killsSinceDrop(player));
+
+            PityTracker.recordDryKill(player, 50);
+            PityTracker.recordDryKill(player, 50);
+            assertEquals(2, PityTracker.killsSinceDrop(player));
+            PityTracker.reset(player);
+            assertEquals(0, PityTracker.killsSinceDrop(player));
+
+            assertFalse(PityTracker.recordDryKill(player, 0), "0 disables pity");
+        } finally {
+            PityTracker.clear(player);
+        }
     }
 
     @Test

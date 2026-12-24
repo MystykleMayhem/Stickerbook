@@ -3,11 +3,13 @@ package com.stickerbook.fabric;
 import com.stickerbook.Stickerbook;
 import com.stickerbook.bonus.BonusEffectManager;
 import com.stickerbook.bonus.BonusSetLoader;
+import com.stickerbook.command.StickerbookCommands;
 import com.stickerbook.loot.ChestStickerLoot;
 import com.stickerbook.loot.MobStickerDrops;
 import com.stickerbook.network.ModNetwork;
 import com.stickerbook.sticker.StickerSetLoader;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -58,5 +60,7 @@ public final class StickerbookFabric implements ModInitializer {
                 BonusEffectManager.clearFlightTracking(handler.player.getUUID()));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
                 BonusEffectManager.clearFlightTracking(newPlayer.getUUID()));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, env) ->
+                StickerbookCommands.register(dispatcher));
     }
 }

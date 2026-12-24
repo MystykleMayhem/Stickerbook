@@ -3,6 +3,7 @@ package com.stickerbook.neoforge;
 import com.stickerbook.Stickerbook;
 import com.stickerbook.bonus.BonusEffectManager;
 import com.stickerbook.bonus.BonusSetLoader;
+import com.stickerbook.command.StickerbookCommands;
 import com.stickerbook.loot.ChestStickerLoot;
 import com.stickerbook.loot.MobStickerDrops;
 import com.stickerbook.network.ModNetwork;
@@ -14,6 +15,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -36,6 +38,11 @@ public final class StickerbookNeoForge {
         gameBus.addListener(this::onPlayerLogin);
         gameBus.addListener(this::onPlayerLogout);
         gameBus.addListener(this::onPlayerRespawn);
+        gameBus.addListener(this::onRegisterCommands);
+    }
+
+    private void onRegisterCommands(RegisterCommandsEvent event) {
+        StickerbookCommands.register(event.getDispatcher());
     }
 
     private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
