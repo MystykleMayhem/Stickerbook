@@ -30,7 +30,7 @@ final class DupesTabRenderer {
         bevel(g, lx, y + 46, LEFT_PAGE_W, 42, PAPER_LT, GOLD_DK, PAPER_EDGE);
         String totalLine = "Total: " + dupes + " Dupes";
         g.text(font, totalLine, lx + (LEFT_PAGE_W - font.width(totalLine)) / 2, y + 54, INK, false);
-        String costLine = "Vouchers cost " + cost + " Dupes";
+        String costLine = cost + " Dupes/Voucher";
         g.text(font, costLine, lx + (LEFT_PAGE_W - font.width(costLine)) / 2, y + 70, INK_MUTED, false);
 
         // Drag-and-drop duplicate slot (backed by Slot 0 in StickerbookMenu)
