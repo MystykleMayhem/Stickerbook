@@ -4,6 +4,7 @@
   "version": "${version}",
   "name": "${mod_name}",
   "description": "Collectible sticker album with tradeable stickers, duplicate recycling and voucher crafting.",
+  "icon": "assets/stickerbook/icon.png",
   "authors": [],
   "license": "All-Rights-Reserved",
   "environment": "*",

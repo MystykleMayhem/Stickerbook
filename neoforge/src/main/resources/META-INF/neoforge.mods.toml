@@ -6,6 +6,7 @@ license = "All-Rights-Reserved"
 modId = "${mod_id}"
 version = "${version}"
 displayName = "${mod_name}"
+logoFile = "assets/stickerbook/icon.png"
 description = "Collectible sticker album with tradeable stickers, duplicate recycling and voucher crafting."
 
 [[dependencies.${mod_id}]]
