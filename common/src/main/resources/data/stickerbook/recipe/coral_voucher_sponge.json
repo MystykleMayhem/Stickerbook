@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "stickerbook:coral_voucher",
+    "stickerbook:coral_voucher",
+    "stickerbook:coral_voucher",
+    "stickerbook:coral_voucher"
+  ],
+  "result": {
+    "id": "minecraft:sponge",
+    "count": 2
+  }
+}

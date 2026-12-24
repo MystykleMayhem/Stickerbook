@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "stickerbook:coral_voucher",
+    "stickerbook:coral_voucher",
+    "stickerbook:coral_voucher",
+    "stickerbook:coral_voucher",
+    "stickerbook:coral_voucher",
+    "stickerbook:coral_voucher",
+    "stickerbook:coral_voucher",
+    "stickerbook:coral_voucher",
+    "stickerbook:coral_voucher"
+  ],
+  "result": {
+    "id": "minecraft:heart_of_the_sea",
+    "count": 1
+  }
+}

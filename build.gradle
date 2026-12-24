@@ -1,0 +1,51 @@
+plugins {
+    id "dev.architectury.loom-no-remap" version "1.17-SNAPSHOT" apply false
+    id "architectury-plugin" version "3.5-SNAPSHOT"
+    id "com.gradleup.shadow" version "9.4.3" apply false
+}
+
+architectury {
+    minecraft = project.minecraft_version
+}
+
+// Optional: redirect build outputs off shared (virtiofs) storage.
+// Pass -PbuildRoot=/path (scripts/gw.sh does this automatically).
+def buildRoot = findProperty("buildRoot")
+
+allprojects {
+    group = rootProject.maven_group
+    version = rootProject.mod_version
+    if (buildRoot) {
+        layout.buildDirectory = file("${buildRoot}/${project.name}")
+    }
+}
+
+subprojects {
+    apply plugin: "dev.architectury.loom-no-remap"
+    apply plugin: "architectury-plugin"
+    apply plugin: "maven-publish"
+
+    base {
+        archivesName = "${rootProject.archives_name}-${project.name}"
+    }
+
+    repositories {
+        maven { url = "https://maven.architectury.dev/" }
+        maven { url = "https://maven.neoforged.net/releases/" }
+    }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    }
+
+    java {
+        withSourcesJar()
+        sourceCompatibility = JavaVersion.VERSION_25
+        targetCompatibility = JavaVersion.VERSION_25
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        it.options.release = 25
+        it.options.encoding = "UTF-8"
+    }
+}

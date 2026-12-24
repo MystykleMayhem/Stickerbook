@@ -1,0 +1,20 @@
+{
+  "name": "Nether Denizens",
+  "description": "Collect the mobs of the Nether to shrug off fire and lava.",
+  "set": "stickerbook:vanilla_mobs",
+  "entries": [
+    "minecraft:blaze",
+    "minecraft:ghast",
+    "minecraft:hoglin",
+    "minecraft:magma_cube",
+    "minecraft:piglin",
+    "minecraft:piglin_brute",
+    "minecraft:strider",
+    "minecraft:wither_skeleton",
+    "minecraft:zoglin",
+    "minecraft:zombified_piglin"
+  ],
+  "perks": [
+    { "type": "effect", "effect": "minecraft:fire_resistance", "amplifier": 0 }
+  ]
+}

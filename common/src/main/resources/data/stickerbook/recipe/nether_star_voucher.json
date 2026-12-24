@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "V": "stickerbook:nether_star_voucher"
+  },
+  "pattern": [
+    " V ",
+    "VVV",
+    " V "
+  ],
+  "result": {
+    "id": "minecraft:nether_star"
+  }
+}

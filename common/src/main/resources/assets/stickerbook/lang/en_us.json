@@ -1,0 +1,23 @@
+{
+  "itemGroup.stickerbook.main": "Stickerbook",
+  "item.stickerbook.stickerbook": "Stickerbook",
+  "item.stickerbook.sticker": "Blank Sticker",
+  "item.stickerbook.sticker.named": "%s Sticker",
+  "item.stickerbook.diamond_voucher": "Diamond Voucher",
+  "item.stickerbook.emerald_voucher": "Emerald Voucher",
+  "item.stickerbook.coral_voucher": "Coral Voucher",
+  "item.stickerbook.dragons_breath_voucher": "Dragon's Breath Voucher",
+  "item.stickerbook.netherite_voucher": "Netherite Voucher",
+  "item.stickerbook.nether_star_voucher": "Nether Star Voucher",
+  "sticker.stickerbook.variant": "%s (%s)",
+  "sticker.stickerbook.baby": "Baby %s",
+  "sticker.stickerbook.shiny": "Shiny %s",
+  "tooltip.stickerbook.number": "#%s · %s",
+  "tooltip.stickerbook.shiny": "✦ Shiny",
+  "tooltip.stickerbook.blank": "Has no sticker data",
+  "tooltip.stickerbook.collected": "Collected: %s / %s",
+  "tooltip.stickerbook.duplicates": "Duplicates: %s",
+  "tooltip.stickerbook.bonuses": "Active Bonuses: %s",
+  "message.stickerbook.summary": "Stickerbook: %s / %s collected · %s dupes",
+  "key.stickerbook.open": "Open Stickerbook"
+}

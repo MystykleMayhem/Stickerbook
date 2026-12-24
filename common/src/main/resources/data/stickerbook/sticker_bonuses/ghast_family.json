@@ -1,0 +1,12 @@
+{
+  "name": "Ghast Family",
+  "description": "Collect every Ghast sticker to soar freely like a Happy Ghast.",
+  "set": "stickerbook:vanilla_mobs",
+  "entries": [
+    "minecraft:ghast",
+    "minecraft:happy_ghast"
+  ],
+  "perks": [
+    { "type": "creative_flight" }
+  ]
+}

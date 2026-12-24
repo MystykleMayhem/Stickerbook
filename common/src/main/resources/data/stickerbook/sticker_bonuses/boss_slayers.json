@@ -1,0 +1,13 @@
+{
+  "name": "Boss Slayers",
+  "description": "Collect both bosses for extra fortune and +1% random sticker drop chance.",
+  "set": "stickerbook:vanilla_mobs",
+  "entries": [
+    "minecraft:ender_dragon",
+    "minecraft:wither"
+  ],
+  "perks": [
+    { "type": "effect", "effect": "minecraft:luck", "amplifier": 0 },
+    { "type": "drop_bonus", "amount": 0.01 }
+  ]
+}

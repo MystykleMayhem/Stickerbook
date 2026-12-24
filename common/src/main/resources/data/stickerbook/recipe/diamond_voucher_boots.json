@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "V": "stickerbook:diamond_voucher"
+  },
+  "pattern": [
+    "V V",
+    "V V"
+  ],
+  "result": {
+    "id": "minecraft:diamond_boots"
+  }
+}

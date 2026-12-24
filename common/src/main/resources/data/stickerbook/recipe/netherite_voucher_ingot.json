@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "V": "stickerbook:netherite_voucher",
+    "G": "minecraft:gold_ingot"
+  },
+  "pattern": [
+    " V ",
+    "VGV",
+    " V "
+  ],
+  "result": {
+    "id": "minecraft:netherite_ingot"
+  }
+}

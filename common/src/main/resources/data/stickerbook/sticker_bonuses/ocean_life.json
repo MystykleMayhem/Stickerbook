@@ -1,0 +1,22 @@
+{
+  "name": "Ocean Life",
+  "description": "Collect the creatures of the sea for effortless underwater exploration.",
+  "set": "stickerbook:vanilla_mobs",
+  "entries": [
+    "minecraft:cod",
+    "minecraft:salmon",
+    "minecraft:pufferfish",
+    "minecraft:squid",
+    "minecraft:glow_squid",
+    "minecraft:dolphin",
+    "minecraft:turtle",
+    "minecraft:axolotl",
+    "minecraft:nautilus",
+    "minecraft:guardian",
+    "minecraft:elder_guardian"
+  ],
+  "perks": [
+    { "type": "effect", "effect": "minecraft:water_breathing", "amplifier": 0 },
+    { "type": "effect", "effect": "minecraft:dolphins_grace", "amplifier": 0 }
+  ]
+}

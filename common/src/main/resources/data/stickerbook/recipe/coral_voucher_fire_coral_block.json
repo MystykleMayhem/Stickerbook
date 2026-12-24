@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "V": "stickerbook:coral_voucher"
+  },
+  "pattern": [
+    "VV",
+    "V "
+  ],
+  "result": {
+    "id": "minecraft:fire_coral_block",
+    "count": 5
+  }
+}

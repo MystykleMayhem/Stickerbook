@@ -1,0 +1,12 @@
+{
+  "name": "Feline Friends",
+  "description": "Collect every Cat coat and the Ocelot to always land on your feet.",
+  "set": "stickerbook:vanilla_mobs",
+  "entries": [
+    "minecraft:cat",
+    "minecraft:ocelot"
+  ],
+  "perks": [
+    { "type": "effect", "effect": "minecraft:slow_falling", "amplifier": 0 }
+  ]
+}

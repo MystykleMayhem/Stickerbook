@@ -1,0 +1,28 @@
+# Gradle / Loom
+.gradle/
+.architectury-transformer/
+build/
+dist/
+run/
+logs/
+out/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Raw community sprite sources (large, third-party)
+sprites_src/
+
+# OS
+.DS_Store
