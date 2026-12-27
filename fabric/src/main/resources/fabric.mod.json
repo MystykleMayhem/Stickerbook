@@ -6,7 +6,7 @@
   "description": "Collectible sticker album with tradeable stickers, duplicate recycling and voucher crafting.",
   "icon": "assets/stickerbook/icon.png",
   "authors": [],
-  "license": "All-Rights-Reserved",
+  "license": "CC0-1.0",
   "environment": "*",
   "entrypoints": {
     "main": ["com.stickerbook.fabric.StickerbookFabric"],
